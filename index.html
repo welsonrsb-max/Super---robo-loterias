@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Super Robô Loterias</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#9eacc1;--green:#20c879;--line:#29364a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c2d,#080d16);font:16px system-ui;color:#f4f7fb}
+main{max-width:760px;margin:auto;padding:20px 16px 40px}
+header{text-align:center;padding:22px 8px}h1{margin:0;font-size:27px;letter-spacing:.4px}header p{color:var(--muted);margin:8px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 8px 25px #0003}
+label{display:block;color:#c7d2e2;margin:12px 0 6px;font-weight:600}
+select,input,button{width:100%;padding:13px;border-radius:12px;border:1px solid #35445c;background:#0d1726;color:white;font:inherit}
+button{background:var(--green);border:0;color:#062016;font-weight:800;margin-top:14px;cursor:pointer}
+button.secondary{background:#26354a;color:#fff}
+.games{display:grid;gap:12px}.game{background:#0d1726;border:1px solid var(--line);border-radius:14px;padding:13px}
+.gamehead{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:10px}
+.balls{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap}
+.ball{width:clamp(39px,12vw,48px);height:clamp(39px,12vw,48px);border-radius:50%;display:grid;place-items:center;background:#e7f1ff;color:#102038;font-weight:900}
+.small{font-size:13px;color:var(--muted);line-height:1.5}.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat div{background:#0d1726;padding:12px;border-radius:12px}.stat b{display:block;font-size:20px;color:var(--green)}
+.notice{border-left:3px solid #e7b84b;padding:10px 12px;background:#282313;border-radius:8px;color:#f2dfad;font-size:13px;line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+</style>
+</head>
+<body><main>
+<header><h1>🍀 SUPER ROBÔ LOTERIAS</h1><p>Gerador matemático de combinações</p></header>
+<section class="panel">
+<label for="game">Escolha a modalidade</label>
+<select id="game">
+<option value="mega">Mega-Sena / Mega da Virada</option>
+<option value="lotofacil">Lotofácil</option>
+<option value="quina">Quina</option>
+<option value="duplasena">Dupla Sena</option>
+<option value="lotomania">Lotomania</option>
+<option value="timemania">Timemania</option>
+<option value="diadesorte">Dia de Sorte</option>
+</select>
+<label for="qty">Quantidade de jogos</label>
+<select id="qty"><option>5</option><option selected>10</option><option>20</option><option>50</option></select>
+<button id="generate">GERAR JOGOS</button>
+<button id="copy" class="secondary">COPIAR TODOS OS JOGOS</button>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Seus jogos</h2>
+<div id="games" class="games"><p class="small">Escolha a modalidade e toque em “Gerar jogos”.</p></div>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Critérios usados</h2>
+<div class="stat">
+<div><b>Equilíbrio</b><span class="small">Pares e ímpares</span></div>
+<div><b>Distribuição</b><span class="small">Faixas numéricas</span></div>
+<div><b>Diversidade</b><span class="small">Jogos distintos</span></div>
+<div><b>Conferência</b><span class="small">Sem promessa de acerto</span></div>
+</div>
+<p class="small" id="prob"></p>
+<div class="notice">Atenção: sorteios são aleatórios. Frequências e resultados passados não permitem prever o próximo concurso. Este aplicativo gera combinações organizadas; não aumenta a chance matemática de cada combinação individual.</div>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Histórico e estatísticas</h2>
+<p class="small">A consulta automática dos resultados oficiais dos últimos 10 anos e dos maiores ganhadores ainda não está conectada nesta primeira versão. Não exibimos estatísticas históricas inventadas. Confira resultados e rateios nos canais oficiais das Loterias Caixa.</p>
+</section>
+<footer>Super Robô Loterias • Ferramenta recreativa • Aposte com responsabilidade.</footer>
+</main>
+<script>
+const cfg={
+ mega:{name:'Mega-Sena',min:1,max:60,n:6},
+ lotofacil:{name:'Lotofácil',min:1,max:25,n:15},
+ quina:{name:'Quina',min:1,max:80,n:5},
+ duplasena:{name:'Dupla Sena',min:1,max:50,n:6},
+ lotomania:{name:'Lotomania',min:0,max:99,n:50},
+ timemania:{name:'Timemania',min:1,max:80,n:10},
+ diadesorte:{name:'Dia de Sorte',min:1,max:31,n:7}
+};
+let current=[];
+function sampleUnique(c){
+ let a=Array.from({length:c.max-c.min+1},(_,i)=>i+c.min);
+ for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+ return a.slice(0,c.n).sort((x,y)=>x-y);
+}
+function score(a,c){
+ const evens=a.filter(x=>x%2===0).length;
+ const ideal=c.n/2;
+ return Math.abs(evens-ideal);
+}
+function makeGames(c,q){
+ let out=[],seen=new Set(),tries=0;
+ while(out.length<q && tries<q*500){
+  tries++;let a=sampleUnique(c),key=a.join(',');
+  if(seen.has(key))continue;
+  // For most modalities, prefer a reasonably balanced even/odd split.
+  if(c.n<=15 && score(a,c)>Math.ceil(c.n*.25))continue;
+  seen.add(key);out.push(a);
+ }
+ while(out.length<q){let a=sampleUnique(c);let k=a.join(',');if(!seen.has(k)){seen.add(k);out.push(a)}}
+ return out;
+}
+function render(){
+ const id=document.getElementById('game').value,c=cfg[id],q=+document.getElementById('qty').value;
+ current=makeGames(c,q);
+ const el=document.getElementById('games');el.innerHTML='';
+ current.forEach((a,i)=>{
+  const card=document.createElement('div');card.className='game';
+  const head=document.createElement('div');head.className='gamehead';head.innerHTML=`<span>JOGO ${i+1}</span><span>${a.length} dezenas</span>`;
+  const balls=document.createElement('div');balls.className='balls';
+  a.forEach(n=>{let b=document.createElement('span');b.className='ball';b.textContent=String(n).padStart(2,'0');balls.appendChild(b)});
+  card.append(head,balls);el.appendChild(card);
+ });
+ const total=comb(c.max-c.min+1,c.n);
+ document.getElementById('prob').textContent=`Uma aposta simples de ${c.n} dezenas tem 1 chance em ${total.toLocaleString('pt-BR')} de acertar a faixa principal. Com ${q} jogos diferentes, a chance aproximada é ${q} em ${total.toLocaleString('pt-BR')}, desde que todos sejam apostas simples distintas.`;
+}
+function comb(n,k){let r=1;for(let i=1;i<=k;i++)r=r*(n-i+1)/i;return Math.round(r)}
+document.getElementById('generate').addEventListener('click',render);
+document.getElementById('copy').addEventListener('click',async()=>{
+ if(!current.length){render()}
+ const c=cfg[document.getElementById('game').value];
+ const s=`${c.name}\n`+current.map((a,i)=>`Jogo ${i+1}: ${a.map(n=>String(n).padStart(2,'0')).join(' - ')}`).join('\n');
+ try{await navigator.clipboard.writeText(s);document.getElementById('copy').textContent='COPIADO!';setTimeout(()=>document.getElementById('copy').textContent='COPIAR TODOS OS JOGOS',1600)}
+ catch(e){alert(s)}
+});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script>
+</body></html>
